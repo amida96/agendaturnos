@@ -27,3 +27,5 @@ docker compose down
 docker build -t agendaturnos .
 docker run --rm -p 8080:8080 agendaturnos
 ```
+
+Actualización para validar el flujo de Pull Request.
