@@ -1,0 +1,144 @@
+# Nombre visible del workflow en la pestaña "Actions" de GitHub
+name: "CI/CD AgendaTurnos"
+
+# Disparadores: el pipeline se inicia ante push a main o cualquier pull request hacia main
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Principio de mínimo privilegio: el token automático solo tiene lectura sobre el repositorio
+permissions:
+  contents: read
+
+# Evita que dos ejecuciones simultáneas de la misma rama interfieran entre sí
+concurrency:
+  group: agendaturnos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # =========================================================================
+  # JOB 1: BUILD (Construcción y validación de estructura e infraestructura)
+  # =========================================================================
+  build:
+    name: Build - Validar e imagen Docker
+    runs-on: ubuntu-latest # Runner temporal hospedado por GitHub
+
+    steps:
+      # Descarga el código del repositorio en el runner
+      - name: Obtener código del repositorio (checkout)
+        uses: actions/checkout@v4
+
+      # Comprueba que existan los archivos obligatorios del portal AgendaTurnos
+      - name: Verificar archivos mínimos del portal
+        run: |
+          test -f src/index.html
+          test -f src/styles.css
+          test -f src/verificacion.html
+          echo "Todos los archivos mínimos de src/ están presentes."
+
+      # Valida la sintaxis de docker-compose.yml sin levantar contenedores
+      - name: Validar configuración de Docker Compose
+        run: docker compose config
+
+      # Construye la imagen Docker y la etiqueta con el SHA del commit para trazabilidad
+      - name: Construir imagen Docker
+        run: docker build --tag agendaturnos:${{ github.sha }} .
+
+  # =========================================================================
+  # JOB 2: TEST (Pruebas básicas de contenido y de la ruta verificacion.html)
+  # =========================================================================
+  test:
+    name: Test - Verificar contenido y verificacion.html
+    needs: build # Dependencia: NO se ejecuta si el job "build" falla
+    runs-on: ubuntu-latest
+
+    steps:
+      # Cada job usa una máquina virtual nueva y aislada; por eso se vuelve a hacer checkout
+      - name: Obtener código del repositorio (checkout)
+        uses: actions/checkout@v4
+
+      # Levanta temporalmente el servicio para ejecutar pruebas reales contra Nginx
+      - name: Iniciar servicio temporal para pruebas
+        run: docker compose up -d --build
+
+      # Espera brevemente y comprueba el contenido de la página principal (/)
+      - name: Comprobar contenido de la página principal
+        run: |
+          sleep 3
+          curl --fail --silent http://localhost:8080/ | grep -qi "AgendaTurnos"
+          echo "Página principal responde HTTP 200 y contiene 'AgendaTurnos'."
+
+      # Comprueba que la ruta de verificación responda HTTP 200 y no sea un error 404
+      - name: Comprobar ruta verificacion.html
+        run: |
+          curl --fail --silent --output /dev/null --write-out "HTTP %{http_code}\n" \
+            http://localhost:8080/verificacion.html
+          echo "Ruta verificacion.html verificada correctamente."
+
+      # Limpieza obligatoria del entorno de pruebas, incluso si algún step falló
+      - name: Detener contenedor de pruebas
+        if: always()
+        run: docker compose down --volumes
+
+  # =========================================================================
+  # JOB 3: DEPLOY (Despliegue controlado en entorno simulado de desarrollo)
+  # =========================================================================
+  deploy:
+    name: Deploy - Entorno de desarrollo simulado
+    needs: test # Dependencia: SOLO se ejecuta si "test" finaliza correctamente
+    # Condición: evita desplegar desde un pull request; solo despliega en push a main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: development # Asocia el despliegue al entorno lógico de desarrollo
+
+    steps:
+      - name: Obtener código del repositorio (checkout)
+        uses: actions/checkout@v4
+
+      # Crea el directorio local en el runner para almacenar las evidencias de la ejecución
+      - name: Preparar carpeta de evidencias
+        run: mkdir -p evidencias
+
+      # Despliega el servicio en el entorno simulado mediante Docker Compose
+      - name: Desplegar servicio con Docker Compose
+        run: docker compose up -d --build
+
+      # Consulta el endpoint de verificación con reintentos limitados
+      - name: Verificar estado operativo del servicio
+        run: |
+          for intento in {1..10}; do
+            if curl --fail --silent http://localhost:8080/verificacion.html > evidencias/verificacion.txt; then
+              echo "Servicio verificado en el intento $intento."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "El servicio no respondió correctamente en verificacion.html."
+          exit 1
+
+      # Captura estado, logs y métricas de recursos aunque el despliegue o la prueba fallen
+      - name: Capturar evidencias (ps, logs y stats)
+        if: always()
+        run: |
+          docker compose ps > evidencias/compose-ps.txt
+          docker compose logs --no-color > evidencias/logs.txt 2>&1
+          id_contenedor="$(docker compose ps -q)"
+          if [ -n "$id_contenedor" ]; then
+            docker stats --no-stream "$id_contenedor" > evidencias/stats.txt
+          fi
+
+      # Publica las evidencias como artefacto descargable asociado al número de ejecución
+      - name: Publicar evidencias como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-agendaturnos-${{ github.run_number }}
+          path: evidencias/
+          retention-days: 14
+
+      # Salida segura: elimina contenedores, red y volúmenes creados en el runner
+      - name: Limpiar entorno simulado
+        if: always()
+        run: docker compose down --volumes

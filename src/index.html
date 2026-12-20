@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Portal de AgendaTurnos para solicitar citas medicas">
+  <title>AgendaTurnos | Citas medicas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Inicio de AgendaTurnos">
+      <span class="brand-mark" aria-hidden="true">+</span>
+      <span>AgendaTurnos</span>
+    </a>
+    <nav aria-label="Navegacion principal">
+      <a href="#especialidades">Especialidades</a>
+      <a href="#horarios">Horarios</a>
+      <a href="#reserva">Reservar</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="titulo-principal">
+      <div>
+        <p class="eyebrow">Atencion coordinada y cercana</p>
+        <h1 id="titulo-principal">Tu turno medico, en un solo lugar</h1>
+        <p>Consulta las especialidades disponibles y prepara tu solicitud de atencion.</p>
+        <a class="button" href="#reserva">Solicitar turno</a>
+      </div>
+      <div class="hero-card" aria-label="Resumen del servicio">
+        <strong>Atencion integral</strong>
+        <span>Especialistas · Consultas · Controles</span>
+      </div>
+    </section>
+
+    <section id="especialidades" class="section" aria-labelledby="titulo-especialidades">
+      <div class="section-heading">
+        <p class="eyebrow">Especialidades</p>
+        <h2 id="titulo-especialidades">Encuentra al profesional adecuado</h2>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <span class="card-icon" aria-hidden="true">CM</span>
+          <h3>Clinica Medica</h3>
+          <p>Evaluacion general y seguimiento de salud integral.</p>
+        </article>
+        <article class="card">
+          <span class="card-icon" aria-hidden="true">PD</span>
+          <h3>Pediatria</h3>
+          <p>Atencion preventiva y seguimiento para bebes y adolescentes.</p>
+        </article>
+        <article class="card">
+          <span class="card-icon" aria-hidden="true">CD</span>
+          <h3>Cardiologia</h3>
+          <p>Consultas, controles y estudios para la salud cardiovascular.</p>
+        </article>
+        <article class="card">
+          <span class="card-icon" aria-hidden="true">TR</span>
+          <h3>Traumatologia</h3>
+          <p>Diagnostico y tratamiento de lesiones del sistema musculoesqueletico.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="horarios" class="section schedule" aria-labelledby="titulo-horarios">
+      <div class="section-heading">
+        <p class="eyebrow">Horarios habituales</p>
+        <h2 id="titulo-horarios">Lunes a viernes</h2>
+      </div>
+      <div class="schedule-grid">
+        <div><span>Mañana</span><strong>08:00 - 12:00</strong></div>
+        <div><span>Tarde</span><strong>14:00 - 18:00</strong></div>
+        <div><span>Sabados</span><strong>Bajo demanda</strong></div>
+      </div>
+    </section>
+
+    <section id="reserva" class="section" aria-labelledby="titulo-reserva">
+      <div class="section-heading">
+        <p class="eyebrow">Solicitud de turno</p>
+        <h2 id="titulo-reserva">Completa tus datos</h2>
+      </div>
+      <form class="booking-form" action="#" method="post">
+        <label>
+          Nombre completo
+          <input type="text" name="nombre" placeholder="Tu nombre" required>
+        </label>
+        <label>
+          Especialidad
+          <select name="especialidad" required>
+            <option value="">Selecciona una especialidad</option>
+            <option>Clinica Medica</option>
+            <option>Pediatria</option>
+            <option>Cardiologia</option>
+            <option>Traumatologia</option>
+          </select>
+        </label>
+        <label>
+          Fecha preferida
+          <input type="date" name="fecha" required>
+        </label>
+        <button type="submit" class="button">Enviar solicitud</button>
+        <p class="form-note">Este prototipo visual no envia ni almacena datos.</p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>AgendaTurnos · Portal informativo</p>
+  </footer>
+</body>
+</html>
